@@ -1,0 +1,52 @@
+# OS & Miscellaneous
+.DS_Store
+Thumbs.db
+*.log
+*.swp
+*.swo
+*.class
+*.pyc
+__pycache__/
+
+# Environment & Secrets
+.env
+.env.*
+*.jks
+*.keystore
+key.properties
+
+# Editors & IDEs
+.vscode/
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Flutter / Dart / Pub
+.dart_tool/
+**/.dart_tool/
+.pub-cache/
+.pub/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/doc/api/
+**/build/
+**/coverage/
+**/.widget_preview/
+app.*.symbols
+app.*.map.json
+
+# Android / Gradle
+**/android/.gradle/
+**/android/local.properties
+**/android/app/debug/
+**/android/app/profile/
+**/android/app/release/
+
+# iOS / Xcode
+**/ios/Flutter/.last_build_id
+**/ios/Flutter/ephemeral/
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Runner.xcworkspace/xcuserdata/
+**/ios/Runner.xcodeproj/xcuserdata/
