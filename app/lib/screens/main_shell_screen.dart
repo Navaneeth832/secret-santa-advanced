@@ -4,6 +4,7 @@ import '../providers/session_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/responsive_frame.dart';
 import '../widgets/santa_header.dart';
+import 'get_started_screen.dart';
 import 'tabs/home_tab.dart';
 import 'tabs/my_match_tab.dart';
 import 'tabs/profile_tab.dart';
@@ -28,12 +29,142 @@ class _MainShellScreenState extends State<MainShellScreen> {
     });
   }
 
+  Future<void> _showPartyPicker(SessionProvider session) async {
+    final groups = session.userGroups;
+    if (groups.isEmpty) return;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.snowWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Switch Party', style: AppTypography.headlineMd()),
+              const SizedBox(height: 4),
+              Text(
+                'Choose one of your joined Secret Santa exchanges.',
+                style: AppTypography.bodyMd(),
+              ),
+              const SizedBox(height: 12),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: groups.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (_, i) {
+                    final g = groups[i];
+                    final isCurrent = g.groupId == session.groupId;
+                    final isGroupAdmin = g.isUserAdmin(session.authSub);
+                    return Material(
+                      color: isCurrent
+                          ? AppColors.primaryContainer
+                          : AppColors.warmCream,
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () {
+                          Navigator.of(ctx).pop();
+                          if (!isCurrent) {
+                            session.selectGroup(g);
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isCurrent
+                                  ? AppColors.crimsonPrimary
+                                  : AppColors.outlineVariant,
+                              width: isCurrent ? 1.5 : 1,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      g.groupName.isNotEmpty
+                                          ? g.groupName
+                                          : g.groupId,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.titleMd(),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${g.groupId}${g.budgetCap.isNotEmpty ? ' · ${g.budgetCap}' : ''}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.bodyMd(),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              if (isGroupAdmin)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.goldContainer,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    'Host',
+                                    style: AppTypography.labelSm(
+                                      color: AppColors.onGoldContainer,
+                                    ),
+                                  ),
+                                ),
+                              if (isCurrent) ...[
+                                const SizedBox(width: 6),
+                                const Icon(
+                                  Icons.check_circle_rounded,
+                                  color: AppColors.crimsonPrimary,
+                                  size: 20,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openCreateOrJoinAnotherParty() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const GetStartedScreen(allowReturn: true),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = context.watch<SessionProvider>();
-    final health = session.groupHealth;
-    final groupTitle = (health != null && health.groupName.isNotEmpty)
-        ? health.groupName
+    final groupTitle = session.groupName.isNotEmpty
+        ? session.groupName
         : 'Secret Santa Exchange';
 
     final currentTab = session.currentTabIndex;
@@ -46,16 +177,104 @@ class _MainShellScreenState extends State<MainShellScreen> {
             SantaHeader(
               scriptTitle: groupTitle,
               groupCode: currentTab == 0 ? session.groupId : null,
+              trailingAction: PopupMenuButton<String>(
+                tooltip: 'Party options',
+                color: AppColors.snowWhite,
+                icon: const Icon(
+                  Icons.more_vert_rounded,
+                  color: Colors.white,
+                  size: 22,
+                ),
+                padding: EdgeInsets.zero,
+                onSelected: (value) {
+                  switch (value) {
+                    case 'switch':
+                      _showPartyPicker(session);
+                      break;
+                    case 'another':
+                      _openCreateOrJoinAnotherParty();
+                      break;
+                    case 'signout':
+                      session.signOut();
+                      break;
+                  }
+                },
+                itemBuilder: (_) => [
+                  if (session.userGroups.length > 1)
+                    PopupMenuItem<String>(
+                      value: 'switch',
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.swap_horiz_rounded,
+                            size: 18,
+                            color: AppColors.crimsonPrimary,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Switch Party (${session.userGroups.length})',
+                            style: AppTypography.bodyMd(
+                              color: AppColors.onSurface,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (!session.isKidsAccount)
+                    PopupMenuItem<String>(
+                      value: 'another',
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.add_circle_outline_rounded,
+                            size: 18,
+                            color: AppColors.crimsonPrimary,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Create / Join Another Party',
+                            style: AppTypography.bodyMd(
+                              color: AppColors.onSurface,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  PopupMenuItem<String>(
+                    value: 'signout',
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.logout_rounded,
+                          size: 18,
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          'Sign Out',
+                          style: AppTypography.bodyMd(
+                            color: AppColors.onSurface,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
             Expanded(
-              child: IndexedStack(
-                index: currentTab,
-                children: const [
-                  HomeTab(),
-                  MyMatchTab(),
-                  RulesTab(),
-                  ProfileTab(),
-                ],
+              child: SafeArea(
+                top: false,
+                bottom: false,
+                child: IndexedStack(
+                  index: currentTab,
+                  children: const [
+                    HomeTab(),
+                    MyMatchTab(),
+                    RulesTab(),
+                    ProfileTab(),
+                  ],
+                ),
               ),
             ),
           ],
@@ -147,15 +366,19 @@ class _NavTabItem extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(selected ? activeIcon : icon, color: color, size: 22),
               const SizedBox(height: 3),
-              Text(
-                label,
-                style: AppTypography.labelMd(color: color),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: AppTypography.labelMd(color: color),
+                ),
               ),
             ],
           ),

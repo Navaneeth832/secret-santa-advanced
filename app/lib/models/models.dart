@@ -42,10 +42,50 @@ class ExclusionEdge {
   }
 }
 
+class UserGroup {
+  final String groupId;
+  final String groupName;
+  final String budgetCap;
+  final String exchangeDate;
+  final String status;
+  final String adminSub;
+  final String role;
+
+  const UserGroup({
+    required this.groupId,
+    required this.groupName,
+    required this.budgetCap,
+    required this.exchangeDate,
+    required this.status,
+    required this.adminSub,
+    required this.role,
+  });
+
+  factory UserGroup.fromJson(Map<String, dynamic> json) {
+    return UserGroup(
+      groupId: (json['group_id'] ?? '').toString(),
+      groupName: (json['group_name'] ?? '').toString(),
+      budgetCap: (json['budget_cap'] ?? '').toString(),
+      exchangeDate: (json['exchange_date'] ?? '').toString(),
+      status: (json['status'] ?? '').toString(),
+      adminSub: (json['admin_sub'] ?? '').toString(),
+      role: (json['role'] ?? 'MEMBER').toString(),
+    );
+  }
+
+  bool isUserAdmin(String currentAuthSub) {
+    if (role.toUpperCase() == 'ADMIN') return true;
+    return currentAuthSub.isNotEmpty &&
+        adminSub.isNotEmpty &&
+        currentAuthSub == adminSub;
+  }
+}
+
 class GroupHealth {
   final String groupName;
   final String budgetCap;
   final String exchangeDate;
+  final String adminSub;
   final int totalParticipants;
   final int wishlistsReady;
   final int exclusionsCount;
@@ -59,6 +99,7 @@ class GroupHealth {
     required this.groupName,
     required this.budgetCap,
     required this.exchangeDate,
+    this.adminSub = '',
     required this.totalParticipants,
     required this.wishlistsReady,
     required this.exclusionsCount,
@@ -77,6 +118,7 @@ class GroupHealth {
       groupName: (json['group_name'] ?? '').toString(),
       budgetCap: (json['budget_cap'] ?? '').toString(),
       exchangeDate: (json['exchange_date'] ?? '').toString(),
+      adminSub: (json['admin_sub'] ?? '').toString(),
       totalParticipants: _parseInt(json['total_participants']),
       wishlistsReady: _parseInt(json['wishlists_ready']),
       exclusionsCount: _parseInt(json['exclusions_count']),
@@ -176,20 +218,112 @@ class MatchResult {
 class KidsLoginResult {
   final bool authenticated;
   final String authSub;
+  final String groupId;
   final String name;
+  final String role;
 
   const KidsLoginResult({
     required this.authenticated,
     required this.authSub,
+    required this.groupId,
     required this.name,
+    required this.role,
   });
 
   factory KidsLoginResult.fromJson(Map<String, dynamic> json) {
     return KidsLoginResult(
       authenticated: json['authenticated'] == true,
       authSub: (json['auth_sub'] ?? '').toString(),
+      groupId: (json['group_id'] ?? '').toString(),
       name: (json['name'] ?? '').toString(),
+      role: (json['role'] ?? 'MEMBER').toString(),
     );
+  }
+}
+
+class ExclusionRuleDisplay {
+  final String giverSub;
+  final String receiverSub;
+  final String giverName;
+  final String receiverName;
+  final bool mutual;
+
+  const ExclusionRuleDisplay({
+    required this.giverSub,
+    required this.receiverSub,
+    required this.giverName,
+    required this.receiverName,
+    required this.mutual,
+  });
+
+  String get key => '$giverSub->$receiverSub:${mutual ? 'M' : 'O'}';
+
+  /// Deduplicates directed edges into displayable mutual (`⇄`) and one-way (`→`)
+  /// rules while resolving member display names from [members].
+  static List<ExclusionRuleDisplay> buildList({
+    required List<GroupMember> members,
+    required List<ExclusionEdge> exclusions,
+  }) {
+    final bySub = <String, GroupMember>{};
+    final byLowerName = <String, GroupMember>{};
+    for (final m in members) {
+      bySub[m.sub] = m;
+      byLowerName[m.name.toLowerCase()] = m;
+    }
+
+    GroupMember? resolve(String raw) =>
+        bySub[raw] ?? byLowerName[raw.toLowerCase()];
+
+    final normalized = <({String fromSub, String toSub, String fromName, String toName})>[];
+    final directedSet = <String>{};
+
+    for (final edge in exclusions) {
+      final fromMember = resolve(edge.from);
+      final toMember = resolve(edge.to);
+      final fromSub = fromMember?.sub ?? edge.from;
+      final toSub = toMember?.sub ?? edge.to;
+      if (fromSub.isEmpty || toSub.isEmpty || fromSub == toSub) continue;
+
+      final fromName = fromMember?.name ?? 'Participant';
+      final toName = toMember?.name ?? 'Participant';
+      directedSet.add('$fromSub:::$toSub');
+      normalized.add((
+        fromSub: fromSub,
+        toSub: toSub,
+        fromName: fromName,
+        toName: toName,
+      ));
+    }
+
+    final seen = <String>{};
+    final result = <ExclusionRuleDisplay>[];
+    for (final item in normalized) {
+      final reverseExists = directedSet.contains('${item.toSub}:::${item.fromSub}');
+      if (reverseExists) {
+        final pairKey = item.fromSub.compareTo(item.toSub) <= 0
+            ? '${item.fromSub}:::${item.toSub}'
+            : '${item.toSub}:::${item.fromSub}';
+        if (!seen.add('M:$pairKey')) continue;
+        result.add(ExclusionRuleDisplay(
+          giverSub: item.fromSub,
+          receiverSub: item.toSub,
+          giverName: item.fromName,
+          receiverName: item.toName,
+          mutual: true,
+        ));
+      } else {
+        final dirKey = 'O:${item.fromSub}:::${item.toSub}';
+        if (!seen.add(dirKey)) continue;
+        result.add(ExclusionRuleDisplay(
+          giverSub: item.fromSub,
+          receiverSub: item.toSub,
+          giverName: item.fromName,
+          receiverName: item.toName,
+          mutual: false,
+        ));
+      }
+    }
+    return result;
   }
 }
 

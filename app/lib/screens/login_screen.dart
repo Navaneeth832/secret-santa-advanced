@@ -18,115 +18,98 @@ class _LoginScreenState extends State<LoginScreen> {
 
   // Email Login controllers
   final _emailController = TextEditingController();
-  final List<TextEditingController> _otpControllers =
-      List.generate(6, (_) => TextEditingController());
-  final List<FocusNode> _otpFocusNodes = List.generate(6, (_) => FocusNode());
+  final _otpController = TextEditingController();
   bool _codeSent = false;
 
   // Kids Login controllers
   final _kidsGroupController = TextEditingController();
   final _kidsNameController = TextEditingController();
-  final _kidsDobController = TextEditingController();
+  final _kidsPasskeyController = TextEditingController();
 
   @override
   void dispose() {
     _emailController.dispose();
-    for (final c in _otpControllers) {
-      c.dispose();
-    }
-    for (final f in _otpFocusNodes) {
-      f.dispose();
-    }
+    _otpController.dispose();
     _kidsGroupController.dispose();
     _kidsNameController.dispose();
-    _kidsDobController.dispose();
+    _kidsPasskeyController.dispose();
     super.dispose();
   }
 
-  String get _otpValue => _otpControllers.map((c) => c.text).join();
-
-  void _handleOtpChanged(int index, String value) {
-    final digits = value.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digits.length > 1) {
-      // Handle paste across all 6 boxes
-      for (var i = 0; i < 6; i++) {
-        _otpControllers[i].text = i < digits.length ? digits[i] : '';
-      }
-      final nextIdx = digits.length >= 6 ? 5 : digits.length;
-      _otpFocusNodes[nextIdx].requestFocus();
-      return;
-    }
-
-    if (digits != value) {
-      _otpControllers[index].text = digits;
-      _otpControllers[index].selection =
-          TextSelection.collapsed(offset: digits.length);
-    }
-
-    if (digits.isNotEmpty && index < 5) {
-      _otpFocusNodes[index + 1].requestFocus();
-    } else if (digits.isEmpty && index > 0) {
-      _otpFocusNodes[index - 1].requestFocus();
-    }
-  }
-
-  Future<void> _onResendCode() async {
-    setState(() => _codeSent = true);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Verification code sent! (Dev mode: use 123456 or any 6 digits)'),
-      ),
-    );
-    await Future.delayed(const Duration(seconds: 3));
-    if (mounted) {
-      setState(() => _codeSent = false);
+  Future<void> _sendOrResendCode() async {
+    final session = context.read<SessionProvider>();
+    final res = await session.sendEmailOtp(_emailController.text);
+    if (!mounted) return;
+    if (res != null) {
+      setState(() => _codeSent = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(res.message)),
+      );
+    } else if (session.errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.dangerCrimson,
+          content: Text(session.errorMessage!),
+        ),
+      );
     }
   }
 
   Future<void> _submitEmailLogin() async {
     final session = context.read<SessionProvider>();
-    await session.signInWithEmail(
+    final ok = await session.verifyEmailOtp(
       email: _emailController.text,
-      otpCode: _otpValue,
+      code: _otpController.text,
     );
+    if (!mounted) return;
+    if (!ok && session.errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.dangerCrimson,
+          content: Text(session.errorMessage!),
+        ),
+      );
+    }
   }
 
   Future<void> _submitKidsLogin() async {
+    final session = context.read<SessionProvider>();
     final group = _kidsGroupController.text.trim().toUpperCase();
     final name = _kidsNameController.text.trim();
-    final dob = _kidsDobController.text.trim().replaceAll(' ', '');
+    final passkey = _kidsPasskeyController.text.trim();
 
-    if (group.isEmpty || name.isEmpty || dob.isEmpty) {
+    if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please enter your Group Code, Full Name, and Birthday.'),
+          content: Text('Please enter your Exact Full Name.'),
         ),
       );
       return;
     }
 
-    final session = context.read<SessionProvider>();
-    await session.signInWithKids(
-      groupId: group,
-      name: name,
-      dob: dob,
-    );
-  }
-
-  Future<void> _pickDob() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime(now.year - 10, 1, 1),
-      firstDate: DateTime(1920),
-      lastDate: now,
-    );
-    if (picked != null) {
-      final d = picked.day.toString().padLeft(2, '0');
-      final m = picked.month.toString().padLeft(2, '0');
-      final y = picked.year.toString();
-      _kidsDobController.text = '$d/$m/$y';
+    if (!RegExp(r'^\d{5}$').hasMatch(passkey)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter your exact 5-digit passkey.'),
+        ),
+      );
+      return;
     }
+
+    if (session.kidsLoginNeedsGroupCode && group.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter your Party Code to disambiguate your profile.'),
+        ),
+      );
+      return;
+    }
+
+    await session.signInWithKids(
+      groupId: group.isNotEmpty ? group : null,
+      name: name,
+      passkey: passkey,
+    );
   }
 
   @override
@@ -140,45 +123,55 @@ class _LoginScreenState extends State<LoginScreen> {
           children: [
             const SantaHeader(scriptTitle: 'Welcome Back'),
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-                child: Column(
-                  children: [
-                    FestiveCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _SegmentedLoginToggle(
-                            isKidsTab: _isKidsTab,
-                            onSelect: (isKids) {
-                              session.clearError();
-                              setState(() => _isKidsTab = isKids);
-                            },
-                          ),
-                          const SizedBox(height: 20),
-                          if (session.errorMessage != null) ...[
-                            _ErrorBanner(message: session.errorMessage!),
-                            const SizedBox(height: 16),
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 20,
+                  ),
+                  child: Column(
+                    children: [
+                      FestiveCard(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _SegmentedLoginToggle(
+                              isKidsTab: _isKidsTab,
+                              onSelect: (isKids) {
+                                session.clearError();
+                                if (!isKids) {
+                                  session.resetKidsAmbiguity();
+                                }
+                                setState(() => _isKidsTab = isKids);
+                              },
+                            ),
+                            const SizedBox(height: 18),
+                            if (session.errorMessage != null) ...[
+                              _ErrorBanner(message: session.errorMessage!),
+                              const SizedBox(height: 16),
+                            ],
+                            if (!_isKidsTab)
+                              _buildEmailForm(session)
+                            else
+                              _buildKidsForm(session),
                           ],
-                          if (!_isKidsTab)
-                            _buildEmailForm(session)
-                          else
-                            _buildKidsForm(session),
-                        ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 20),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Text(
-                        _isKidsTab
-                            ? "Verified directly against your group's family roster."
-                            : "Protected by passwordless verification. Even organizers can't see your match.",
-                        textAlign: TextAlign.center,
-                        style: AppTypography.bodyMd(),
+                      const SizedBox(height: 18),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(
+                          _isKidsTab
+                              ? "Verified directly against your group's family roster."
+                              : "Protected by passwordless verification. Even organizers can't see your match.",
+                          textAlign: TextAlign.center,
+                          style: AppTypography.bodyMd(),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -189,16 +182,23 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildEmailForm(SessionProvider session) {
+    final pending = session.pendingSendResult;
+    final expectedDigits = pending?.expectedDigits;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Sign in with Email',
-          style: AppTypography.headlineMd(),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            'Sign in with Email',
+            style: AppTypography.headlineMd(),
+          ),
         ),
         const SizedBox(height: 4),
         Text(
-          "We'll send a 6-digit code to verify your account. No passwords needed.",
+          "We'll email a one-time code to verify your account. No passwords needed.",
           style: AppTypography.bodyMd(),
         ),
         const SizedBox(height: 18),
@@ -217,54 +217,86 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Verification Code',
-              style: AppTypography.labelMd(),
-            ),
-            TextButton(
-              onPressed: _onResendCode,
-              style: TextButton.styleFrom(
-                padding: EdgeInsets.zero,
-                minimumSize: const Size(0, 28),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: session.isBusy ? null : _sendOrResendCode,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.crimsonPrimary,
+              side: const BorderSide(
+                color: AppColors.crimsonPrimary,
+                width: 1.5,
               ),
-              child: Text(
-                _codeSent ? 'Code sent!' : 'Resend code',
-                style: AppTypography.labelMd(color: AppColors.crimsonPrimary),
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
               ),
             ),
-          ],
+            icon: const Icon(Icons.send_rounded, size: 17),
+            label: Text(
+              _codeSent ? 'Code Sent — Send Again' : 'Send Code',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.labelLg(color: AppColors.crimsonPrimary),
+            ),
+          ),
         ),
-        const SizedBox(height: 8),
-        Row(
-          children: List.generate(6, (index) {
-            return Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(right: index == 5 ? 0 : 8),
-                child: SizedBox(
-                  height: 48,
-                  child: TextField(
-                    controller: _otpControllers[index],
-                    focusNode: _otpFocusNodes[index],
-                    keyboardType: TextInputType.number,
-                    textAlign: TextAlign.center,
-                    maxLength: 6,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    style: AppTypography.monoMd(),
-                    decoration: const InputDecoration(
-                      counterText: '',
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                    onChanged: (v) => _handleOtpChanged(index, v),
-                  ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              Text(
+                expectedDigits != null
+                    ? 'Verification Code ($expectedDigits digits)'
+                    : 'Verification Code (6–8 digits)',
+                style: AppTypography.labelMd(),
+              ),
+              TextButton(
+                onPressed: session.isBusy ? null : _sendOrResendCode,
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(0, 28),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  'Resend code',
+                  style: AppTypography.labelMd(color: AppColors.crimsonPrimary),
                 ),
               ),
-            );
-          }),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _otpController,
+          keyboardType: TextInputType.number,
+          textAlign: TextAlign.center,
+          maxLength: 8,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          style: AppTypography.monoMd().copyWith(
+            fontSize: 20,
+            letterSpacing: 6,
+          ),
+          decoration: InputDecoration(
+            counterText: '',
+            hintText: expectedDigits == 8
+                ? '8-digit code'
+                : expectedDigits == 6
+                    ? '6-digit code'
+                    : 'Enter 6–8 digit code',
+            hintStyle: AppTypography.bodyMd(),
+            prefixIcon: const Icon(
+              Icons.pin_outlined,
+              color: AppColors.warmGold,
+              size: 20,
+            ),
+          ),
         ),
         const SizedBox(height: 20),
         SizedBox(
@@ -273,6 +305,8 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: session.isBusy ? null : _submitEmailLogin,
             child: Text(
               session.isBusy ? 'Verifying…' : 'Verify & Continue',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: AppTypography.labelLg(color: AppColors.onGold),
             ),
           ),
@@ -282,6 +316,8 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildKidsForm(SessionProvider session) {
+    final showPartyCodeField = session.kidsLoginNeedsGroupCode;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -300,41 +336,32 @@ class _LoginScreenState extends State<LoginScreen> {
                 color: AppColors.onGoldContainer,
               ),
               const SizedBox(width: 6),
-              Text(
-                'No Email Required',
-                style: AppTypography.labelMd(color: AppColors.onGoldContainer),
+              Flexible(
+                child: Text(
+                  'No Email Required',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.labelMd(color: AppColors.onGoldContainer),
+                ),
               ),
             ],
           ),
         ),
         const SizedBox(height: 10),
-        Text(
-          'Kids Quick Sign-In',
-          style: AppTypography.headlineMd(),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            'Kids Quick Sign-In',
+            style: AppTypography.headlineMd(),
+          ),
         ),
         const SizedBox(height: 4),
         Text(
-          'Enter your party code, exact name, and birthday to unlock your Secret Santa match.',
+          'Enter your exact name and 5-digit passkey to unlock your Secret Santa match.',
           style: AppTypography.bodyMd(),
         ),
         const SizedBox(height: 18),
-        Text('Group Code', style: AppTypography.labelLg()),
-        const SizedBox(height: 6),
-        TextField(
-          controller: _kidsGroupController,
-          textCapitalization: TextCapitalization.characters,
-          textInputAction: TextInputAction.next,
-          style: AppTypography.monoMd(),
-          decoration: const InputDecoration(
-            hintText: 'e.g. SANTA-26',
-            prefixIcon: Icon(
-              Icons.confirmation_number_outlined,
-              color: AppColors.crimsonPrimary,
-              size: 20,
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
         Text('Exact Full Name', style: AppTypography.labelLg()),
         const SizedBox(height: 6),
         TextField(
@@ -351,30 +378,75 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
         const SizedBox(height: 14),
-        Text('Date of Birth', style: AppTypography.labelLg()),
+        Text('5-Digit Passkey', style: AppTypography.labelLg()),
         const SizedBox(height: 6),
         TextField(
-          controller: _kidsDobController,
-          keyboardType: TextInputType.datetime,
-          style: AppTypography.monoMd(),
+          controller: _kidsPasskeyController,
+          keyboardType: TextInputType.number,
+          maxLength: 5,
+          textInputAction:
+              showPartyCodeField ? TextInputAction.next : TextInputAction.done,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          style: AppTypography.monoMd().copyWith(
+            fontSize: 18,
+            letterSpacing: 4,
+          ),
           decoration: InputDecoration(
-            hintText: 'DD/MM/YYYY',
+            counterText: '',
+            hintText: 'e.g. 48291',
             hintStyle: AppTypography.bodyMd(),
             prefixIcon: const Icon(
-              Icons.calendar_today_outlined,
+              Icons.key_outlined,
               color: AppColors.warmGold,
               size: 20,
             ),
-            suffixIcon: IconButton(
-              onPressed: _pickDob,
-              tooltip: 'Pick date',
-              icon: const Icon(
-                Icons.date_range_rounded,
-                color: AppColors.onSurfaceVariant,
+          ),
+        ),
+        if (showPartyCodeField) ...[
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColors.goldContainer,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.info_outline_rounded,
+                  size: 16,
+                  color: AppColors.onGoldContainer,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Multiple profiles matched. Enter your Party Code to finish signing in.',
+                    style: AppTypography.bodyMd(
+                      color: AppColors.onGoldContainer,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text('Party Code', style: AppTypography.labelLg()),
+          const SizedBox(height: 6),
+          TextField(
+            controller: _kidsGroupController,
+            textCapitalization: TextCapitalization.characters,
+            textInputAction: TextInputAction.done,
+            style: AppTypography.monoMd(),
+            decoration: const InputDecoration(
+              hintText: 'e.g. SANTA-26',
+              prefixIcon: Icon(
+                Icons.confirmation_number_outlined,
+                color: AppColors.crimsonPrimary,
+                size: 20,
               ),
             ),
           ),
-        ),
+        ],
         const SizedBox(height: 20),
         SizedBox(
           width: double.infinity,
@@ -382,6 +454,8 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: session.isBusy ? null : _submitKidsLogin,
             child: Text(
               session.isBusy ? 'Checking Family Roster…' : 'Find My Profile',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: AppTypography.labelLg(color: AppColors.onGold),
             ),
           ),
@@ -416,7 +490,7 @@ class _SegmentedLoginToggle extends StatelessWidget {
               onTap: () => onSelect(false),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 140),
-                padding: const EdgeInsets.symmetric(vertical: 10),
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
                 decoration: BoxDecoration(
                   color: !isKidsTab
                       ? AppColors.crimsonPrimary
@@ -424,10 +498,15 @@ class _SegmentedLoginToggle extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 alignment: Alignment.center,
-                child: Text(
-                  'Email Login',
-                  style: AppTypography.labelLg(
-                    color: !isKidsTab ? Colors.white : AppColors.onSurfaceVariant,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'Email Login',
+                    maxLines: 1,
+                    style: AppTypography.labelLg(
+                      color:
+                          !isKidsTab ? Colors.white : AppColors.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ),
@@ -439,7 +518,7 @@ class _SegmentedLoginToggle extends StatelessWidget {
               onTap: () => onSelect(true),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 140),
-                padding: const EdgeInsets.symmetric(vertical: 10),
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
                 decoration: BoxDecoration(
                   color:
                       isKidsTab ? AppColors.crimsonPrimary : Colors.transparent,
@@ -448,6 +527,7 @@ class _SegmentedLoginToggle extends StatelessWidget {
                 alignment: Alignment.center,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
                       isKidsTab ? Icons.star_rounded : Icons.star_outline_rounded,
@@ -455,12 +535,18 @@ class _SegmentedLoginToggle extends StatelessWidget {
                       color: isKidsTab ? Colors.white : AppColors.warmGold,
                     ),
                     const SizedBox(width: 4),
-                    Text(
-                      'Kids Login',
-                      style: AppTypography.labelLg(
-                        color: isKidsTab
-                            ? Colors.white
-                            : AppColors.onSurfaceVariant,
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'Kids Login',
+                          maxLines: 1,
+                          style: AppTypography.labelLg(
+                            color: isKidsTab
+                                ? Colors.white
+                                : AppColors.onSurfaceVariant,
+                          ),
+                        ),
                       ),
                     ),
                   ],

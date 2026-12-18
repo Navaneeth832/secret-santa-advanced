@@ -61,7 +61,7 @@ class _MyMatchTabState extends State<MyMatchTab>
       onRefresh: () => session.refreshDashboard(),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 420),
@@ -88,26 +88,26 @@ class _MyMatchTabState extends State<MyMatchTab>
   }
 
   Widget _buildWaitingView(SessionProvider session, GroupHealth? health) {
-    final budget = (health?.budgetCap.isNotEmpty ?? false)
-        ? health!.budgetCap
-        : '\$25';
-    final date = (health?.exchangeDate.isNotEmpty ?? false)
-        ? health!.exchangeDate
-        : 'Dec 25, 2026';
+    final budget = session.budgetCap.isNotEmpty ? session.budgetCap : '\$25';
+    final date =
+        session.exchangeDate.isNotEmpty ? session.exchangeDate : 'Dec 25, 2026';
 
     return Column(
       key: const ValueKey('match_waiting'),
       children: [
         FestiveCard(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           child: Column(
             children: [
               const GiftBoxIllustration(size: 140),
               const SizedBox(height: 16),
-              Text(
-                'Waiting for the Draw',
-                textAlign: TextAlign.center,
-                style: AppTypography.headlineLg(),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'Waiting for the Draw',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.headlineLg(),
+                ),
               ),
               const SizedBox(height: 8),
               Text(
@@ -135,6 +135,8 @@ class _MyMatchTabState extends State<MyMatchTab>
                   icon: const Icon(Icons.refresh_rounded, size: 18),
                   label: Text(
                     'Check for Match',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppTypography.labelLg(
                       color: AppColors.crimsonPrimary,
                     ),
@@ -151,29 +153,29 @@ class _MyMatchTabState extends State<MyMatchTab>
   }
 
   Widget _buildUnrevealedView(SessionProvider session, GroupHealth? health) {
-    final budget = (health?.budgetCap.isNotEmpty ?? false)
-        ? health!.budgetCap
-        : '\$25';
-    final date = (health?.exchangeDate.isNotEmpty ?? false)
-        ? health!.exchangeDate
-        : 'Dec 25, 2026';
+    final budget = session.budgetCap.isNotEmpty ? session.budgetCap : '\$25';
+    final date =
+        session.exchangeDate.isNotEmpty ? session.exchangeDate : 'Dec 25, 2026';
 
     return Column(
       key: const ValueKey('match_unrevealed'),
       children: [
         FestiveCard(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           child: Column(
             children: [
               ScaleTransition(
                 scale: _pulseScale,
                 child: const GiftBoxIllustration(size: 160),
               ),
-              const SizedBox(height: 20),
-              Text(
-                'Your Secret Santa match is ready',
-                textAlign: TextAlign.center,
-                style: AppTypography.headlineLg(),
+              const SizedBox(height: 18),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'Your Secret Santa match is ready',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.headlineLg(),
+                ),
               ),
               const SizedBox(height: 8),
               Text(
@@ -193,6 +195,8 @@ class _MyMatchTabState extends State<MyMatchTab>
                   icon: const Icon(Icons.card_giftcard_rounded, size: 20),
                   label: Text(
                     'Tap to Unbox',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppTypography.labelLg(color: AppColors.onGold),
                   ),
                 ),
@@ -211,15 +215,15 @@ class _MyMatchTabState extends State<MyMatchTab>
       children: [
         Expanded(
           child: FestiveCard(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(12),
             child: Row(
               children: [
                 Container(
-                  width: 36,
-                  height: 36,
+                  width: 34,
+                  height: 34,
                   decoration: BoxDecoration(
                     color: AppColors.goldContainer,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(
                     Icons.payments_outlined,
@@ -227,17 +231,25 @@ class _MyMatchTabState extends State<MyMatchTab>
                     size: 18,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Budget cap', style: AppTypography.labelSm()),
                       Text(
-                        budget,
-                        style: AppTypography.titleLg(),
+                        'Budget cap',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        style: AppTypography.labelSm(),
+                      ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          budget,
+                          style: AppTypography.titleLg(),
+                          maxLines: 1,
+                        ),
                       ),
                     ],
                   ),
@@ -246,18 +258,18 @@ class _MyMatchTabState extends State<MyMatchTab>
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         Expanded(
           child: FestiveCard(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(12),
             child: Row(
               children: [
                 Container(
-                  width: 36,
-                  height: 36,
+                  width: 34,
+                  height: 34,
                   decoration: BoxDecoration(
                     color: AppColors.primaryContainer,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(
                     Icons.event_outlined,
@@ -265,17 +277,25 @@ class _MyMatchTabState extends State<MyMatchTab>
                     size: 18,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Exchange Date', style: AppTypography.labelSm()),
                       Text(
-                        date,
-                        style: AppTypography.titleMd(),
+                        'Exchange Date',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        style: AppTypography.labelSm(),
+                      ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          date,
+                          style: AppTypography.titleMd(),
+                          maxLines: 1,
+                        ),
                       ),
                     ],
                   ),
@@ -294,9 +314,7 @@ class _MyMatchTabState extends State<MyMatchTab>
     GroupHealth? health,
     MatchResult match,
   ) {
-    final budget = (health?.budgetCap.isNotEmpty ?? false)
-        ? health!.budgetCap
-        : '\$25';
+    final budget = session.budgetCap.isNotEmpty ? session.budgetCap : '\$25';
 
     const itemIcons = [
       Icons.local_cafe_outlined,
@@ -323,11 +341,13 @@ class _MyMatchTabState extends State<MyMatchTab>
       children: [
         // Top Recipient Card
         FestiveCard(
+          padding: const EdgeInsets.all(18),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 56,
-                height: 56,
+                width: 52,
+                height: 52,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: AppColors.primaryContainer,
@@ -346,56 +366,69 @@ class _MyMatchTabState extends State<MyMatchTab>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      match.receiverName,
-                      style: AppTypography.headlineMd(),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        match.receiverName,
+                        style: AppTypography.headlineMd(),
+                      ),
                     ),
-                    const SizedBox(height: 2),
-                    Row(
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          size: 15,
-                          color: AppColors.crimsonPrimary,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.location_on_outlined,
+                              size: 15,
+                              color: AppColors.crimsonPrimary,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                match.receiverCity.isEmpty
+                                    ? 'City not listed'
+                                    : match.receiverCity,
+                                style: AppTypography.bodyMd(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            match.receiverCity.isEmpty
-                                ? 'City not listed'
-                                : match.receiverCity,
-                            style: AppTypography.bodyMd(),
-                            overflow: TextOverflow.ellipsis,
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.goldContainer,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.payments_outlined,
+                                size: 13,
+                                color: AppColors.onGoldContainer,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '$budget max',
+                                style: AppTypography.labelSm(
+                                  color: AppColors.onGoldContainer,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.goldContainer,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.payments_outlined,
-                      size: 14,
-                      color: AppColors.onGoldContainer,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '$budget max',
-                      style: AppTypography.labelMd(
-                        color: AppColors.onGoldContainer,
-                      ),
                     ),
                   ],
                 ),
@@ -412,7 +445,14 @@ class _MyMatchTabState extends State<MyMatchTab>
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Private Wishlist', style: AppTypography.titleLg()),
+              Expanded(
+                child: Text(
+                  'Private Wishlist',
+                  style: AppTypography.titleLg(),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
               Text(
                 '${match.wishlist.length} ${match.wishlist.length == 1 ? 'item' : 'items'}',
                 style: AppTypography.labelMd(),
@@ -435,8 +475,9 @@ class _MyMatchTabState extends State<MyMatchTab>
             final item = match.wishlist[i];
             final parts = item.split('—');
             final title = parts.first.trim();
-            final subtitle =
-                parts.length > 1 ? parts.sublist(1).join('—').trim() : 'Requested gift idea';
+            final subtitle = parts.length > 1
+                ? parts.sublist(1).join('—').trim()
+                : 'Requested gift idea';
 
             return Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -462,9 +503,17 @@ class _MyMatchTabState extends State<MyMatchTab>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(title, style: AppTypography.titleMd()),
+                          Text(
+                            title,
+                            style: AppTypography.titleMd(),
+                            softWrap: true,
+                          ),
                           const SizedBox(height: 2),
-                          Text(subtitle, style: AppTypography.bodyMd()),
+                          Text(
+                            subtitle,
+                            style: AppTypography.bodyMd(),
+                            softWrap: true,
+                          ),
                         ],
                       ),
                     ),
@@ -478,6 +527,7 @@ class _MyMatchTabState extends State<MyMatchTab>
 
         // Bottom Card: Mark Gift as Purchased
         FestiveCard(
+          padding: const EdgeInsets.all(16),
           borderColor:
               match.purchased ? AppColors.emeraldGreen : AppColors.outline,
           child: Column(
@@ -497,7 +547,9 @@ class _MyMatchTabState extends State<MyMatchTab>
                     activeTrackColor: AppColors.emeraldGreen,
                     onChanged: (val) async {
                       final ok = await session.toggleGiftPurchased(val);
-                      if (!ok && context.mounted && session.errorMessage != null) {
+                      if (!ok &&
+                          context.mounted &&
+                          session.errorMessage != null) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(content: Text(session.errorMessage!)),
                         );

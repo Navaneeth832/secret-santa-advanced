@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../providers/session_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/responsive_frame.dart';
+import '../get_started_screen.dart';
 
 class ProfileTab extends StatelessWidget {
   const ProfileTab({super.key});
@@ -22,24 +23,31 @@ class ProfileTab extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           side: const BorderSide(color: AppColors.outline, width: 2),
         ),
-        title: Text('My Private Wishlist', style: AppTypography.headlineMd()),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Enter gift ideas separated by commas. Visible only to your Secret Santa.',
-              style: AppTypography.bodyMd(),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                hintText: 'e.g. Insulated Travel Mug, Sci-Fi Book, Coffee Beans',
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text('My Private Wishlist', style: AppTypography.headlineMd()),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Enter gift ideas separated by commas. Visible only to your Secret Santa.',
+                style: AppTypography.bodyMd(),
               ),
-            ),
-          ],
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  hintText:
+                      'e.g. Insulated Travel Mug, Sci-Fi Book, Coffee Beans',
+                ),
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -90,13 +98,19 @@ class ProfileTab extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           side: const BorderSide(color: AppColors.dangerCrimson, width: 2),
         ),
-        title: Text(
-          'Confirm Leave Exchange?',
-          style: AppTypography.headlineMd(color: AppColors.dangerCrimson),
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            'Confirm Leave Exchange?',
+            style: AppTypography.headlineMd(color: AppColors.dangerCrimson),
+          ),
         ),
-        content: Text(
-          'Leaving will repair the exchange with minimal disruption. Only the affected person will be notified so everyone else’s pairing stays private.',
-          style: AppTypography.bodyMd(),
+        content: SingleChildScrollView(
+          child: Text(
+            'Leaving will repair the exchange with minimal disruption. Only the affected person will be notified so everyone else’s pairing stays private.',
+            style: AppTypography.bodyMd(),
+          ),
         ),
         actions: [
           TextButton(
@@ -154,7 +168,7 @@ class ProfileTab extends StatelessWidget {
         : 'Group: ${session.groupId}';
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: [
         // Top Amber Toast Banner when reassigned == true
         if (reassigned) ...[
@@ -209,14 +223,15 @@ class ProfileTab extends StatelessWidget {
 
         // Profile Card
         FestiveCard(
+          padding: const EdgeInsets.all(18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   Container(
-                    width: 56,
-                    height: 56,
+                    width: 54,
+                    height: 54,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: AppColors.primaryContainer,
@@ -235,7 +250,14 @@ class ProfileTab extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(displayName, style: AppTypography.headlineMd()),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            displayName,
+                            style: AppTypography.headlineMd(),
+                          ),
+                        ),
                         const SizedBox(height: 2),
                         Text(
                           subtitle,
@@ -271,12 +293,16 @@ class ProfileTab extends StatelessWidget {
                           color: AppColors.emeraldGreen,
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          session.isKidsAccount
-                              ? 'Verified via Kids Roster'
-                              : 'Verified via Email OTP',
-                          style: AppTypography.labelMd(
-                            color: AppColors.onSuccessContainer,
+                        Flexible(
+                          child: Text(
+                            session.isKidsAccount
+                                ? 'Verified via Kids Roster'
+                                : 'Verified via Email OTP',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.labelMd(
+                              color: AppColors.onSuccessContainer,
+                            ),
                           ),
                         ),
                       ],
@@ -315,7 +341,7 @@ class ProfileTab extends StatelessWidget {
             onTap: () => _openWishlistEditor(context, session),
             borderRadius: BorderRadius.circular(20),
             child: Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: AppColors.outline, width: 2),
@@ -360,10 +386,46 @@ class ProfileTab extends StatelessWidget {
           ),
         ),
 
+        if (!session.isKidsAccount) ...[
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const GetStartedScreen(allowReturn: true),
+                  ),
+                );
+              },
+              style: OutlinedButton.styleFrom(
+                backgroundColor: AppColors.snowWhite,
+                foregroundColor: AppColors.crimsonPrimary,
+                side: const BorderSide(color: AppColors.outline, width: 2),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
+              label: Text(
+                'Create / Join Another Party',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.labelLg(color: AppColors.crimsonPrimary),
+              ),
+            ),
+          ),
+        ],
+
         const SizedBox(height: 16),
 
         // Danger Zone Card: Leave Group
         FestiveCard(
+          padding: const EdgeInsets.all(18),
           borderColor: AppColors.dangerCrimson,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -398,6 +460,8 @@ class ProfileTab extends StatelessWidget {
                   icon: const Icon(Icons.logout_rounded, size: 18),
                   label: Text(
                     'Leave Exchange',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppTypography.labelLg(
                       color: AppColors.dangerCrimson,
                     ),

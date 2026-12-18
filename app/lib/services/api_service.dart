@@ -5,8 +5,13 @@ import '../models/models.dart';
 class ApiException implements Exception {
   final String message;
   final int? statusCode;
+  final bool ambiguous;
 
-  const ApiException(this.message, {this.statusCode});
+  const ApiException(
+    this.message, {
+    this.statusCode,
+    this.ambiguous = false,
+  });
 
   @override
   String toString() => message;
@@ -18,8 +23,9 @@ class ApiService {
 
   final http.Client _client;
   final Uri _uri;
+  String? idToken;
 
-  ApiService({http.Client? client, String? baseUrl})
+  ApiService({http.Client? client, String? baseUrl, this.idToken})
       : _client = client ?? http.Client(),
         _uri = Uri.parse(baseUrl ?? endpointUrl);
 
@@ -28,11 +34,19 @@ class ApiService {
     bool allowNotFoundNull = false,
   }) async {
     late http.Response response;
+    final headers = <String, String>{
+      'Content-Type': 'application/json',
+    };
+    final token = idToken?.trim();
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+
     try {
       response = await _client
           .post(
             _uri,
-            headers: const {'Content-Type': 'application/json'},
+            headers: headers,
             body: jsonEncode(payload),
           )
           .timeout(const Duration(seconds: 20));
@@ -62,10 +76,17 @@ class ApiService {
     }
 
     if (response.statusCode >= 400) {
+      final isAmbiguous = decoded['ambiguous'] == true;
       final errMsg = decoded['error'] ??
           decoded['message'] ??
-          'Request failed (${response.statusCode})';
-      throw ApiException(errMsg.toString(), statusCode: response.statusCode);
+          (isAmbiguous
+              ? 'Multiple profiles matched. Please enter your Party Code.'
+              : 'Request failed (${response.statusCode})');
+      throw ApiException(
+        errMsg.toString(),
+        statusCode: response.statusCode,
+        ambiguous: isAmbiguous,
+      );
     }
 
     if (decoded.containsKey('error') && decoded['error'] != null) {
@@ -108,42 +129,56 @@ class ApiService {
     required String groupId,
     required String authSub,
     required String name,
-    required String city,
-    required List<String> wishlist,
-    String? dob,
+    String city = '',
+    List<String> wishlist = const [],
   }) async {
-    final body = <String, dynamic>{
+    final data = await _post({
       'action': 'join_group',
       'group_id': groupId,
       'auth_sub': authSub,
       'name': name,
-      'city': city,
+      'city': city.trim(),
       'wishlist': wishlist,
-    };
-    if (dob != null && dob.trim().isNotEmpty) {
-      body['dob'] = dob.trim();
-    }
-    final data = await _post(body);
+    });
     return (data['member_sub'] ?? authSub).toString();
   }
 
   /// 3. kids_login
   Future<KidsLoginResult> kidsLogin({
-    required String groupId,
+    String? groupId,
     required String name,
-    required String dob,
+    required String passkey,
   }) async {
-    final data = await _post({
+    final payload = <String, dynamic>{
       'action': 'kids_login',
-      'group_id': groupId,
       'name': name,
-      'dob': dob,
-    });
+      'passkey': passkey,
+    };
+    final cleanGroup = groupId?.trim().toUpperCase();
+    if (cleanGroup != null && cleanGroup.isNotEmpty) {
+      payload['group_id'] = cleanGroup;
+    }
+
+    final data = await _post(payload);
     final result = KidsLoginResult.fromJson(data);
     if (!result.authenticated || result.authSub.isEmpty) {
-      throw const ApiException('Name or Date of Birth did not match.');
+      throw const ApiException('Name or 5-digit passkey did not match.');
     }
     return result;
+  }
+
+  /// 3b. get_user_groups
+  Future<List<UserGroup>> getUserGroups({required String authSub}) async {
+    final data = await _post({
+      'action': 'get_user_groups',
+      'auth_sub': authSub,
+    });
+    final rawGroups = data['groups'] as List<dynamic>? ?? const [];
+    return rawGroups
+        .whereType<Map<String, dynamic>>()
+        .map(UserGroup.fromJson)
+        .where((g) => g.groupId.isNotEmpty)
+        .toList();
   }
 
   /// 4. add_constraint
@@ -156,6 +191,24 @@ class ApiService {
     await _post({
       'action': 'add_constraint',
       'group_id': groupId,
+      'giver_sub': giverSub,
+      'receiver_sub': receiverSub,
+      'mutual': mutual,
+    });
+  }
+
+  /// 4b. remove_constraint
+  Future<void> removeConstraint({
+    required String groupId,
+    required String authSub,
+    required String giverSub,
+    required String receiverSub,
+    required bool mutual,
+  }) async {
+    await _post({
+      'action': 'remove_constraint',
+      'group_id': groupId,
+      'auth_sub': authSub,
       'giver_sub': giverSub,
       'receiver_sub': receiverSub,
       'mutual': mutual,

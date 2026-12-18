@@ -7,7 +7,9 @@ import '../widgets/responsive_frame.dart';
 import '../widgets/santa_header.dart';
 
 class GetStartedScreen extends StatefulWidget {
-  const GetStartedScreen({super.key});
+  final bool allowReturn;
+
+  const GetStartedScreen({super.key, this.allowReturn = false});
 
   @override
   State<GetStartedScreen> createState() => _GetStartedScreenState();
@@ -41,6 +43,9 @@ class _GetStartedScreenState extends State<GetStartedScreen> {
         barrierColor: AppColors.onSurface.withValues(alpha: 0.5),
         builder: (_) => _InviteCodeCreatedDialog(groupId: createdGroupId),
       );
+      if (widget.allowReturn && mounted && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
     }
   }
 
@@ -54,7 +59,7 @@ class _GetStartedScreenState extends State<GetStartedScreen> {
     }
 
     final session = context.read<SessionProvider>();
-    await showDialog<bool>(
+    final joined = await showDialog<bool>(
       context: context,
       barrierDismissible: true,
       barrierColor: AppColors.onSurface.withValues(alpha: 0.5),
@@ -64,6 +69,13 @@ class _GetStartedScreenState extends State<GetStartedScreen> {
         defaultCity: session.userCity,
       ),
     );
+
+    if (joined == true &&
+        widget.allowReturn &&
+        mounted &&
+        Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
   }
 
   @override
@@ -76,198 +88,230 @@ class _GetStartedScreenState extends State<GetStartedScreen> {
         child: Column(
           children: [
             SantaHeader(
-              scriptTitle: 'Get Started',
-              onSignOutTap: () => session.signOut(),
+              scriptTitle: widget.allowReturn ? 'Another Party' : 'Get Started',
+              onBackTap: widget.allowReturn
+                  ? () => Navigator.of(context).pop()
+                  : null,
+              onSignOutTap: widget.allowReturn ? null : () => session.signOut(),
             ),
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 24,
-                ),
-                child: Column(
-                  children: [
-                    // Card 1: Create a Party
-                    FestiveCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 40,
-                                    height: 40,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.goldContainer,
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                    child: const Icon(
-                                      Icons.auto_awesome,
-                                      color: AppColors.onGoldContainer,
-                                      size: 20,
-                                    ),
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 20,
+                  ),
+                  child: Column(
+                    children: [
+                      // Card 1: Create a Party
+                      FestiveCard(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 40,
+                                        height: 40,
+                                        decoration: BoxDecoration(
+                                          color: AppColors.goldContainer,
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                        ),
+                                        child: const Icon(
+                                          Icons.auto_awesome,
+                                          color: AppColors.onGoldContainer,
+                                          size: 20,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Flexible(
+                                        child: Text(
+                                          'Host a New Exchange',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTypography.labelMd(
+                                            color: AppColors.onGoldContainer,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(width: 10),
-                                  Text(
-                                    'Host a New Exchange',
-                                    style: AppTypography.labelMd(
-                                      color: AppColors.onGoldContainer,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const Icon(
-                                Icons.card_giftcard_rounded,
-                                color: AppColors.warmGold,
-                                size: 20,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'Create a Party',
-                            style: AppTypography.headlineMd(),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Set up a private Secret Santa group, add exclusion rules, and invite friends.',
-                            style: AppTypography.bodyMd(),
-                          ),
-                          const SizedBox(height: 18),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              onPressed: session.isBusy
-                                  ? null
-                                  : _openCreatePartyModal,
-                              child: Text(
-                                '+ Create a Party',
-                                style: AppTypography.labelLg(
-                                  color: AppColors.onGold,
                                 ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    // OR Divider
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Row(
-                        children: [
-                          const Expanded(
-                            child: Divider(
-                              color: AppColors.outlineVariant,
-                              thickness: 1,
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Text(
-                              'OR',
-                              style: AppTypography.labelMd(),
-                            ),
-                          ),
-                          const Expanded(
-                            child: Divider(
-                              color: AppColors.outlineVariant,
-                              thickness: 1,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    // Card 2: Join a Party
-                    FestiveCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  color: AppColors.primaryContainer,
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: const Icon(
-                                  Icons.confirmation_number_outlined,
-                                  color: AppColors.crimsonPrimary,
+                                const SizedBox(width: 8),
+                                const Icon(
+                                  Icons.card_giftcard_rounded,
+                                  color: AppColors.warmGold,
                                   size: 20,
                                 ),
-                              ),
-                              const SizedBox(width: 10),
-                              Text(
-                                'Have an Invite Code?',
-                                style: AppTypography.labelMd(
-                                  color: AppColors.crimsonPrimary,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'Join a Party',
-                            style: AppTypography.headlineMd(),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Enter the code shared by your organizer to join the exchange.',
-                            style: AppTypography.bodyMd(),
-                          ),
-                          const SizedBox(height: 16),
-                          TextField(
-                            controller: _partyCodeController,
-                            textAlign: TextAlign.center,
-                            textCapitalization: TextCapitalization.characters,
-                            style: AppTypography.monoMd(),
-                            decoration: InputDecoration(
-                              hintText: 'Enter party code (e.g. SANTA-26)',
-                              hintStyle: AppTypography.bodyMd(),
+                              ],
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton(
-                              onPressed:
-                                  session.isBusy ? null : _openJoinPartyFlow,
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: AppColors.crimsonPrimary,
-                                side: const BorderSide(
-                                  color: AppColors.crimsonPrimary,
-                                  width: 2,
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 16,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
+                            const SizedBox(height: 16),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
                               child: Text(
-                                'Join Party',
-                                style: AppTypography.labelLg(
-                                  color: AppColors.crimsonPrimary,
+                                'Create a Party',
+                                style: AppTypography.headlineMd(),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Set up a private Secret Santa group, add exclusion rules, and invite friends.',
+                              style: AppTypography.bodyMd(),
+                            ),
+                            const SizedBox(height: 18),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                onPressed: session.isBusy
+                                    ? null
+                                    : _openCreatePartyModal,
+                                child: Text(
+                                  '+ Create a Party',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.labelLg(
+                                    color: AppColors.onGold,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+
+                      const SizedBox(height: 18),
+
+                      // OR Divider
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Row(
+                          children: [
+                            const Expanded(
+                              child: Divider(
+                                color: AppColors.outlineVariant,
+                                thickness: 1,
+                              ),
+                            ),
+                            Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 12),
+                              child: Text(
+                                'OR',
+                                style: AppTypography.labelMd(),
+                              ),
+                            ),
+                            const Expanded(
+                              child: Divider(
+                                color: AppColors.outlineVariant,
+                                thickness: 1,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 18),
+
+                      // Card 2: Join a Party
+                      FestiveCard(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primaryContainer,
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: const Icon(
+                                    Icons.confirmation_number_outlined,
+                                    color: AppColors.crimsonPrimary,
+                                    size: 20,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    'Have an Invite Code?',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.labelMd(
+                                      color: AppColors.crimsonPrimary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                'Join a Party',
+                                style: AppTypography.headlineMd(),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Enter the code shared by your organizer to join the exchange.',
+                              style: AppTypography.bodyMd(),
+                            ),
+                            const SizedBox(height: 16),
+                            TextField(
+                              controller: _partyCodeController,
+                              textAlign: TextAlign.center,
+                              textCapitalization: TextCapitalization.characters,
+                              style: AppTypography.monoMd(),
+                              decoration: InputDecoration(
+                                hintText: 'Enter party code (e.g. SANTA-26)',
+                                hintStyle: AppTypography.bodyMd(),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton(
+                                onPressed:
+                                    session.isBusy ? null : _openJoinPartyFlow,
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppColors.crimsonPrimary,
+                                  side: const BorderSide(
+                                    color: AppColors.crimsonPrimary,
+                                    width: 2,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 16,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                                child: Text(
+                                  'Join Party',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.labelLg(
+                                    color: AppColors.crimsonPrimary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -373,195 +417,226 @@ class _CreatePartyDialogState extends State<_CreatePartyDialog> {
     }
   }
 
+  Widget _buildBudgetField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Budget Cap', style: AppTypography.labelLg()),
+        const SizedBox(height: 6),
+        TextField(
+          controller: _budgetController,
+          decoration: const InputDecoration(
+            hintText: 'e.g. \$25',
+            prefixIcon: Icon(
+              Icons.payments_outlined,
+              color: AppColors.warmGold,
+              size: 20,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDateField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Exchange Date', style: AppTypography.labelLg()),
+        const SizedBox(height: 6),
+        TextField(
+          controller: _dateController,
+          readOnly: true,
+          onTap: _pickExchangeDate,
+          decoration: const InputDecoration(
+            hintText: 'Dec 25, 2026',
+            prefixIcon: Icon(
+              Icons.calendar_today_outlined,
+              color: AppColors.crimsonPrimary,
+              size: 18,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAdminNameField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Your Name', style: AppTypography.labelLg()),
+        const SizedBox(height: 6),
+        TextField(
+          controller: _adminNameController,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+            hintText: 'Organizer name',
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCityField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Your City', style: AppTypography.labelLg()),
+        const SizedBox(height: 6),
+        TextField(
+          controller: _cityController,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+            hintText: 'e.g. Kochi',
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = context.watch<SessionProvider>();
 
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 408),
         child: Container(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: AppColors.snowWhite,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: AppColors.outline, width: 2),
           ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isNarrow = constraints.maxWidth < 330;
+
+              return SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Create a Party',
-                            style: AppTypography.headlineLg(),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            "You'll get a shareable invite code right after creating.",
-                            style: AppTypography.bodyMd(),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    InkWell(
-                      onTap: () => Navigator.of(context).pop(),
-                      borderRadius: BorderRadius.circular(999),
-                      child: Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppColors.warmCream,
-                          border: Border.all(color: AppColors.outlineVariant),
-                        ),
-                        child: const Icon(
-                          Icons.close_rounded,
-                          size: 18,
-                          color: AppColors.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                Text('Group Name', style: AppTypography.labelLg()),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: _groupNameController,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    hintText: 'e.g. Winter Gift Exchange 2026',
-                    prefixIcon: Icon(
-                      Icons.celebration_outlined,
-                      color: AppColors.crimsonPrimary,
-                      size: 20,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Budget Cap', style: AppTypography.labelLg()),
-                          const SizedBox(height: 6),
-                          TextField(
-                            controller: _budgetController,
-                            decoration: const InputDecoration(
-                              hintText: 'e.g. \$25',
-                              prefixIcon: Icon(
-                                Icons.payments_outlined,
-                                color: AppColors.warmGold,
-                                size: 20,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  'Create a Party',
+                                  style: AppTypography.headlineLg(),
+                                ),
                               ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Exchange Date', style: AppTypography.labelLg()),
-                          const SizedBox(height: 6),
-                          TextField(
-                            controller: _dateController,
-                            readOnly: true,
-                            onTap: _pickExchangeDate,
-                            decoration: const InputDecoration(
-                              hintText: 'Dec 25, 2026',
-                              prefixIcon: Icon(
-                                Icons.calendar_today_outlined,
-                                color: AppColors.crimsonPrimary,
-                                size: 18,
+                              const SizedBox(height: 4),
+                              Text(
+                                "You'll get a shareable invite code right after creating.",
+                                style: AppTypography.bodyMd(),
                               ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        InkWell(
+                          onTap: () => Navigator.of(context).pop(),
+                          borderRadius: BorderRadius.circular(999),
+                          child: Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: AppColors.warmCream,
+                              border:
+                                  Border.all(color: AppColors.outlineVariant),
+                            ),
+                            child: const Icon(
+                              Icons.close_rounded,
+                              size: 18,
+                              color: AppColors.onSurfaceVariant,
                             ),
                           ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    Text('Group Name', style: AppTypography.labelLg()),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: _groupNameController,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(
+                        hintText: 'e.g. Winter Gift Exchange 2026',
+                        prefixIcon: Icon(
+                          Icons.celebration_outlined,
+                          color: AppColors.crimsonPrimary,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    if (isNarrow) ...[
+                      _buildBudgetField(),
+                      const SizedBox(height: 14),
+                      _buildDateField(),
+                    ] else
+                      Row(
+                        children: [
+                          Expanded(child: _buildBudgetField()),
+                          const SizedBox(width: 12),
+                          Expanded(child: _buildDateField()),
                         ],
+                      ),
+                    const SizedBox(height: 14),
+                    if (isNarrow) ...[
+                      _buildAdminNameField(),
+                      const SizedBox(height: 14),
+                      _buildCityField(),
+                    ] else
+                      Row(
+                        children: [
+                          Expanded(child: _buildAdminNameField()),
+                          const SizedBox(width: 12),
+                          Expanded(child: _buildCityField()),
+                        ],
+                      ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: session.isBusy ? null : _submit,
+                        child: Text(
+                          session.isBusy
+                              ? 'Creating Exchange…'
+                              : 'Create Exchange',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.labelLg(color: AppColors.onGold),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Center(
+                      child: TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: Text(
+                          'Cancel',
+                          style: AppTypography.labelLg(
+                            color: AppColors.onSurfaceVariant,
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Your Name', style: AppTypography.labelLg()),
-                          const SizedBox(height: 6),
-                          TextField(
-                            controller: _adminNameController,
-                            textCapitalization: TextCapitalization.words,
-                            decoration: const InputDecoration(
-                              hintText: 'Organizer name',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Your City', style: AppTypography.labelLg()),
-                          const SizedBox(height: 6),
-                          TextField(
-                            controller: _cityController,
-                            textCapitalization: TextCapitalization.words,
-                            decoration: const InputDecoration(
-                              hintText: 'e.g. Kochi',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 22),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: session.isBusy ? null : _submit,
-                    child: Text(
-                      session.isBusy
-                          ? 'Creating Exchange…'
-                          : 'Create Exchange',
-                      style: AppTypography.labelLg(color: AppColors.onGold),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Center(
-                  child: TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text(
-                      'Cancel',
-                      style: AppTypography.labelLg(
-                        color: AppColors.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              );
+            },
           ),
         ),
       ),
@@ -593,90 +668,103 @@ class _InviteCodeCreatedDialogState extends State<_InviteCodeCreatedDialog> {
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 408),
         child: Container(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: AppColors.snowWhite,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: AppColors.outline, width: 2),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: const BoxDecoration(
-                  color: AppColors.successContainer,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.check_circle_outline_rounded,
-                  color: AppColors.emeraldGreen,
-                  size: 32,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text('Party Created!', style: AppTypography.headlineLg()),
-              const SizedBox(height: 6),
-              Text(
-                'Share this invite code with friends and family so they can join your exchange.',
-                textAlign: TextAlign.center,
-                style: AppTypography.bodyMd(),
-              ),
-              const SizedBox(height: 18),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.warmCream,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.warmGold, width: 1.5),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      widget.groupId,
-                      style: AppTypography.monoMd(
-                        color: AppColors.crimsonPrimary,
-                      ).copyWith(fontSize: 18),
-                    ),
-                    TextButton.icon(
-                      onPressed: _copy,
-                      icon: Icon(
-                        _copied ? Icons.check_rounded : Icons.copy_rounded,
-                        size: 16,
-                        color: AppColors.crimsonPrimary,
-                      ),
-                      label: Text(
-                        _copied ? 'Copied!' : 'Copy',
-                        style: AppTypography.labelMd(
-                          color: AppColors.crimsonPrimary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(
-                    'Enter Party Dashboard',
-                    style: AppTypography.labelLg(color: AppColors.onGold),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: const BoxDecoration(
+                    color: AppColors.successContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.check_circle_outline_rounded,
+                    color: AppColors.emeraldGreen,
+                    size: 32,
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 14),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('Party Created!', style: AppTypography.headlineLg()),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Share this invite code with friends and family so they can join your exchange.',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.bodyMd(),
+                ),
+                const SizedBox(height: 18),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.warmCream,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.warmGold, width: 1.5),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            widget.groupId,
+                            style: AppTypography.monoMd(
+                              color: AppColors.crimsonPrimary,
+                            ).copyWith(fontSize: 18),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      TextButton.icon(
+                        onPressed: _copy,
+                        icon: Icon(
+                          _copied ? Icons.check_rounded : Icons.copy_rounded,
+                          size: 16,
+                          color: AppColors.crimsonPrimary,
+                        ),
+                        label: Text(
+                          _copied ? 'Copied!' : 'Copy',
+                          style: AppTypography.labelMd(
+                            color: AppColors.crimsonPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(
+                      'Enter Party Dashboard',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.labelLg(color: AppColors.onGold),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -704,7 +792,6 @@ class _JoinPartyDetailsDialogState extends State<_JoinPartyDetailsDialog> {
   late final TextEditingController _nameController;
   late final TextEditingController _cityController;
   final _wishlistController = TextEditingController();
-  final _dobController = TextEditingController();
 
   @override
   void initState() {
@@ -718,16 +805,15 @@ class _JoinPartyDetailsDialogState extends State<_JoinPartyDetailsDialog> {
     _nameController.dispose();
     _cityController.dispose();
     _wishlistController.dispose();
-    _dobController.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     final name = _nameController.text.trim();
     final city = _cityController.text.trim();
-    if (name.isEmpty || city.isEmpty) {
+    if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter your Display Name and City.')),
+        const SnackBar(content: Text('Please enter your Display Name.')),
       );
       return;
     }
@@ -744,7 +830,6 @@ class _JoinPartyDetailsDialogState extends State<_JoinPartyDetailsDialog> {
       name: name,
       city: city,
       wishlist: wishlist,
-      dob: _dobController.text.trim(),
     );
 
     if (!mounted) return;
@@ -763,11 +848,11 @@ class _JoinPartyDetailsDialogState extends State<_JoinPartyDetailsDialog> {
 
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 408),
         child: Container(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: AppColors.snowWhite,
             borderRadius: BorderRadius.circular(24),
@@ -781,16 +866,25 @@ class _JoinPartyDetailsDialogState extends State<_JoinPartyDetailsDialog> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Join ${widget.groupId}', style: AppTypography.headlineMd()),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Tell your Santa who you are and what you like.',
-                          style: AppTypography.bodyMd(),
-                        ),
-                      ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              'Join ${widget.groupId}',
+                              style: AppTypography.headlineMd(),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Tell your Santa who you are and what you like.',
+                            style: AppTypography.bodyMd(),
+                          ),
+                        ],
+                      ),
                     ),
                     IconButton(
                       onPressed: () => Navigator.of(context).pop(false),
@@ -814,7 +908,7 @@ class _JoinPartyDetailsDialogState extends State<_JoinPartyDetailsDialog> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                Text('City', style: AppTypography.labelLg()),
+                Text('City (Optional)', style: AppTypography.labelLg()),
                 const SizedBox(height: 6),
                 TextField(
                   controller: _cityController,
@@ -830,7 +924,7 @@ class _JoinPartyDetailsDialogState extends State<_JoinPartyDetailsDialog> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Private Wishlist (comma-separated)',
+                  'Private Wishlist (Optional, comma-separated)',
                   style: AppTypography.labelLg(),
                 ),
                 const SizedBox(height: 6),
@@ -838,21 +932,8 @@ class _JoinPartyDetailsDialogState extends State<_JoinPartyDetailsDialog> {
                   controller: _wishlistController,
                   maxLines: 2,
                   decoration: const InputDecoration(
-                    hintText: 'e.g. Insulated Travel Mug, Sci-Fi Book, Coffee Beans',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Date of Birth (optional, for Kids Login)',
-                  style: AppTypography.labelMd(),
-                ),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: _dobController,
-                  style: AppTypography.monoMd(),
-                  decoration: InputDecoration(
-                    hintText: 'DD/MM/YYYY',
-                    hintStyle: AppTypography.bodyMd(),
+                    hintText:
+                        'e.g. Insulated Travel Mug, Sci-Fi Book, Coffee Beans',
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -862,6 +943,8 @@ class _JoinPartyDetailsDialogState extends State<_JoinPartyDetailsDialog> {
                     onPressed: session.isBusy ? null : _submit,
                     child: Text(
                       session.isBusy ? 'Joining Party…' : 'Confirm & Join Party',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: AppTypography.labelLg(color: AppColors.onGold),
                     ),
                   ),

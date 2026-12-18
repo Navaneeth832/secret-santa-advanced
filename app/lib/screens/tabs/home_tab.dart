@@ -16,10 +16,16 @@ class HomeTab extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           side: const BorderSide(color: AppColors.outline, width: 2),
         ),
-        title: Text('Run Secret Santa Draw?', style: AppTypography.headlineMd()),
-        content: Text(
-          'This will privately assign every participant in ${session.groupHealth?.groupName ?? session.groupId} while respecting all exclusion rules. Pairings stay hidden even from you.',
-          style: AppTypography.bodyMd(),
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text('Run Secret Santa Draw?', style: AppTypography.headlineMd()),
+        ),
+        content: SingleChildScrollView(
+          child: Text(
+            'This will privately assign every participant in ${session.groupHealth?.groupName ?? session.groupId} while respecting all exclusion rules. Pairings stay hidden even from you.',
+            style: AppTypography.bodyMd(),
+          ),
         ),
         actions: [
           TextButton(
@@ -84,7 +90,7 @@ class HomeTab extends StatelessWidget {
             onRefresh: () => session.refreshDashboard(),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
               children: [
                 if (session.isBusy && health == null)
                   const Padding(
@@ -98,6 +104,7 @@ class HomeTab extends StatelessWidget {
 
                 // Main Status Banner Card
                 FestiveCard(
+                  padding: const EdgeInsets.all(18),
                   borderColor:
                       feasible ? AppColors.outline : AppColors.dangerCrimson,
                   child: Column(
@@ -106,43 +113,50 @@ class HomeTab extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: feasible
-                                  ? AppColors.successContainer
-                                  : AppColors.errorContainer,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  feasible
-                                      ? Icons.check_circle_outline_rounded
-                                      : Icons.warning_amber_rounded,
-                                  size: 16,
-                                  color: feasible
-                                      ? AppColors.emeraldGreen
-                                      : AppColors.dangerCrimson,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  feasible
-                                      ? 'Graph Feasible'
-                                      : 'Conflict Found',
-                                  style: AppTypography.labelMd(
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: feasible
+                                    ? AppColors.successContainer
+                                    : AppColors.errorContainer,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    feasible
+                                        ? Icons.check_circle_outline_rounded
+                                        : Icons.warning_amber_rounded,
+                                    size: 16,
                                     color: feasible
-                                        ? AppColors.onSuccessContainer
-                                        : AppColors.onErrorContainer,
+                                        ? AppColors.emeraldGreen
+                                        : AppColors.dangerCrimson,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      feasible
+                                          ? 'Graph Feasible'
+                                          : 'Conflict Found',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.labelMd(
+                                        color: feasible
+                                            ? AppColors.onSuccessContainer
+                                            : AppColors.onErrorContainer,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
+                          const SizedBox(width: 8),
                           Container(
                             width: 34,
                             height: 34,
@@ -183,7 +197,7 @@ class HomeTab extends StatelessWidget {
                   physics: const NeverScrollableScrollPhysics(),
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
-                  childAspectRatio: 1.15,
+                  childAspectRatio: 1.02,
                   children: [
                     _MetricCard(
                       icon: Icons.checklist_rounded,
@@ -231,20 +245,20 @@ class HomeTab extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
+                        SizedBox(
+                          width: double.infinity,
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
                                 'Participants (${health.members.length})',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                                 style: AppTypography.titleMd(),
                               ),
-                            ),
-                            if (health.budgetCap.isNotEmpty) ...[
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Container(
+                              if (health.budgetCap.isNotEmpty)
+                                Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 10,
                                     vertical: 4,
@@ -262,9 +276,8 @@ class HomeTab extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                              ),
                             ],
-                          ],
+                          ),
                         ),
                         const SizedBox(height: 10),
                         Wrap(
@@ -301,10 +314,14 @@ class HomeTab extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(width: 6),
-                                  Text(
-                                    m.isAdmin ? '${m.name} (Host)' : m.name,
-                                    style: AppTypography.labelMd(
-                                      color: AppColors.onSurface,
+                                  Flexible(
+                                    child: Text(
+                                      m.isAdmin ? '${m.name} (Host)' : m.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.labelMd(
+                                        color: AppColors.onSurface,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -325,7 +342,7 @@ class HomeTab extends StatelessWidget {
         if (session.isAdmin)
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
             color: AppColors.warmCream,
             child: SizedBox(
               width: double.infinity,
@@ -340,16 +357,20 @@ class HomeTab extends StatelessWidget {
                   drawActive ? Icons.check_circle_rounded : Icons.auto_awesome,
                   size: 20,
                 ),
-                label: Text(
-                  drawActive
-                      ? 'Draw Complete · Matches Locked'
-                      : !feasible
-                          ? 'Resolve Conflict to Run Draw'
-                          : 'Run Secret Santa Draw',
-                  style: AppTypography.labelLg(
-                    color: canRunDraw
-                        ? AppColors.onGold
-                        : AppColors.onSurfaceVariant,
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    drawActive
+                        ? 'Draw Complete · Matches Locked'
+                        : !feasible
+                            ? 'Resolve Conflict to Run Draw'
+                            : 'Run Secret Santa Draw',
+                    maxLines: 1,
+                    style: AppTypography.labelLg(
+                      color: canRunDraw
+                          ? AppColors.onGold
+                          : AppColors.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ),
@@ -382,7 +403,7 @@ class _MetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FestiveCard(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -391,13 +412,13 @@ class _MetricCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                width: 36,
-                height: 36,
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
                   color: iconBg,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, color: iconColor, size: 20),
+                child: Icon(icon, color: iconColor, size: 18),
               ),
               Icon(trailingIcon, color: trailingColor, size: 18),
             ],
@@ -405,11 +426,14 @@ class _MetricCard extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                value,
-                style: AppTypography.headlineLg(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  value,
+                  style: AppTypography.headlineLg(),
+                  maxLines: 1,
+                ),
               ),
               const SizedBox(height: 2),
               Text(
